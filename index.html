@@ -104,7 +104,9 @@
   var cached = lsGet(KEY);
   if (valid(cached)) {
     // เปิดทันทีจากที่เก็บไว้ในเครื่อง แล้วแอบโหลดเวอร์ชันล่าสุดไว้ใช้ครั้งหน้า
-    boot(cached);
+    // รอให้หน้านี้โหลดจบก่อน แล้วค่อยเปิดแอป (ถ้าเปิดระหว่างโหลด Safari จะเอาแอปไปต่อท้ายหน้าโหลดแทนที่จะแทนที่ → ค้างหน้า "กำลังเปิด")
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { boot(cached); }, 0); });
+    else setTimeout(function () { boot(cached); }, 0);
     fetchShell().then(function (h) { if (h !== cached) { lsSet(KEY, h); try { window.PK_SHELL_UPDATED = true; } catch (e) {} } }).catch(function () {});
   } else {
     var n = 0;
