@@ -17,8 +17,10 @@ function fakePlugin({ props = { write: true, writeWithoutResponse: true }, pick 
     listeners,
     hold() { return new Promise((r) => { p.release = r; }); },
     initialize: async (o) => { calls.push(['initialize', o]); },
-    requestDevice: async (o) => { calls.push(['requestDevice', o]); if (!pick) throw new Error('User cancelled'); return pick; },
-    connect: async (o) => { calls.push(['connect', o]); },
+    known: new Set(),
+    requestDevice: async (o) => { calls.push(['requestDevice', o]); if (!pick) throw new Error('User cancelled'); p.known.add(pick.deviceId); return pick; },
+    getDevices: async (o) => { calls.push(['getDevices', o]); (o.deviceIds || []).forEach((id) => p.known.add(id)); return { devices: (o.deviceIds || []).map((id) => ({ deviceId: id })) }; },
+    connect: async (o) => { calls.push(['connect', o]); if (!p.known.has(o.deviceId)) throw new Error("Device not found. Call 'requestDevice', 'requestLEScan' or 'getDevices' first."); },
     disconnect: async (o) => { calls.push(['disconnect', o]); },
     getServices: async (o) => { calls.push(['getServices', o]); return { services: [{ uuid: SVC, characteristics: [{ uuid: CHR, properties: props, descriptors: [] }] }] }; },
     write: async (o) => { calls.push(['write', o]); },
@@ -82,6 +84,16 @@ describe('requestDevice', () => {
     await createWebBluetooth(plugin, storage).requestDevice({ acceptAllDevices: true });
     const again = await createWebBluetooth(fakePlugin(), storage).getDevices();
     expect(again.map((d) => [d.id, d.name])).toEqual([['AA', 'JP58H_F8CE']]);
+  });
+
+  it('reconnects a remembered device after an app restart without the picker', async () => {
+    const storage = memStorage();
+    await createWebBluetooth(fakePlugin(), storage).requestDevice({ acceptAllDevices: true });
+    const fresh = fakePlugin();   // new app launch: native side knows no devices yet
+    const [dev] = await createWebBluetooth(fresh, storage).getDevices();
+    const server = await dev.gatt.connect();
+    expect(server.connected).toBe(true);
+    expect(fresh.calls.some((c) => c[0] === 'requestDevice')).toBe(false);
   });
 
   it('forget() removes a remembered device', async () => {

@@ -83,6 +83,9 @@ export function createWebBluetooth(plugin, storage) {
       async connect() {
         await ready();
         await queue(async () => {
+          // After an app restart the native plugin knows no devices; register the
+          // remembered printer by id first, or connect fails with "Device not found".
+          if (plugin.getDevices) { try { await plugin.getDevices({ deviceIds: [id] }); } catch (e) {} }
           const l = await plugin.addListener('disconnected|' + id, () => markDisconnected());
           gatt._listener = l;
           await plugin.connect({ deviceId: id });
