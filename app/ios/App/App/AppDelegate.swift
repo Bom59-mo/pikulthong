@@ -1,7 +1,9 @@
 import UIKit
 import Capacitor
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+// UIKit entry point (no SwiftUI), so the app runs on iPadOS 16 and 17 as well.
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         return true
     }
