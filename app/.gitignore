@@ -1,0 +1,8 @@
+node_modules/
+www/ble-polyfill.js
+ios/App/App/public/
+android/app/src/main/assets/public/
+ios/App/build/
+android/.gradle/
+android/build/
+android/app/build/
