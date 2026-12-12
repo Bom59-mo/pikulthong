@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="พิกุลทอง">
+<meta name="theme-color" content="#3A2A1E">
+<title>พิกุลทอง</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #F6F1EA; font-family: -apple-system, Thonburi, sans-serif; color: #3A2A1E; }
+  #boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; box-sizing: border-box; }
+  #boot .logo { width: 84px; height: 84px; border-radius: 20px; background: #E8792F; color: #fff; font-size: 40px; display: flex; align-items: center; justify-content: center; }
+  #boot .msg { font-size: 17px; }
+  #boot button { font: inherit; font-size: 16px; border: 0; border-radius: 12px; padding: 12px 22px; background: #E8792F; color: #fff; }
+  #boot .pick { display: flex; flex-direction: column; gap: 12px; width: 260px; }
+  #boot .pick button { background: #3A2A1E; font-size: 18px; padding: 16px; }
+</style>
+</head>
+<body>
+<div id="boot"><div class="logo">🥤</div><div class="msg">กำลังเปิดพิกุลทอง…</div></div>
+<script>
+/* พิกุลทอง POS — แอปบน iPad / Android (Capacitor)
+ * ก๊อปมาจาก index.html ที่ root ของ repo (ตัวเปิดแอปบน GitHub Pages) แล้วเพิ่ม:
+ *  - เลือกสาขาครั้งแรกที่เปิดแอป เก็บไว้ในเครื่อง (b2 = สาขาหลัก, main = สาขาไชยา)
+ *  - ใส่ ble-polyfill.js ใน <head> ของหน้า POS ให้โค้ดพิมพ์ Web Bluetooth เดิมพิมพ์ผ่าน Bluetooth ของเครื่องได้
+ * ข้อมูลยังอยู่ใน Google Sheet เหมือนเดิม · แก้โค้ดใน Apps Script แล้วแอปนี้ได้เวอร์ชันใหม่เอง
+ * เปลี่ยนสาขาภายหลัง: ลบแอปแล้วลงใหม่ */
+(function () {
+  "use strict";
+  var EXEC = "https://script.google.com/macros/s/AKfycbygKVKyntK5WWBIohOSuUCF9e674L4JjMvVdsdDlGdsht34zGgRs9qEOBFZS9-y44Tt/exec";
+  var BRANCH_KEY = "pk-app-branch";
+  var BRANCHES = [["b2", "สาขาหลัก"], ["main", "สาขาไชยา"]];
+  var B, KEY;
+
+  /* ตัวแทน google.script ของ Apps Script — ส่งคำสั่งไปที่เซิร์ฟเวอร์ด้วย fetch */
+  function shim() { return "(" + function (EXEC, B) {
+    function call(fn, args, ok, fail) {
+      if (fn !== "api") { if (fail) fail(new Error("unsupported: " + fn)); return; }
+      var tries = 0;
+      (function go() {
+        fetch(EXEC + "?rpc=1", { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ code: args[0], req: args[1] }) })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function (x) { if (ok) ok(x); }, function (e) {
+            if (++tries < 3) { setTimeout(go, 800 * tries); return; }   // เน็ตสะดุด ลองใหม่เองอีก 2 ครั้ง
+            if (fail) fail(e);
+          });
+      })();
+    }
+    function runner(ok, fail) {
+      return {
+        withSuccessHandler: function (f) { return runner(f, fail); },
+        withFailureHandler: function (f) { return runner(ok, f); },
+        withUserObject: function () { return runner(ok, fail); },
+        api: function () { call("api", [].slice.call(arguments), ok, fail); }
+      };
+    }
+    window.PK_STANDALONE = true;
+    window.google = { script: {
+      run: runner(null, null),
+      url: { getLocation: function (cb) { var p = {}; new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; }); if (!p.b) p.b = B; cb({ parameter: p, parameters: {}, hash: "" }); } },
+      host: { close: function () {}, setHeight: function () {}, setWidth: function () {}, origin: location.origin }
+    } };
+  } + ")(" + JSON.stringify(EXEC) + "," + JSON.stringify(B) + ");"; }
+
+  /* ไอคอนแอป (วาดเอง ไม่ต้องมีไฟล์รูป) */
+  var ICON = (function () {
+    try {
+      var c = document.createElement("canvas"); c.width = c.height = 180; var x = c.getContext("2d"), u = 1.8;
+      x.fillStyle = "#3A2A1E"; x.fillRect(0, 0, 180, 180);
+      x.fillStyle = "#E8792F"; x.beginPath(); x.arc(90, 90, 36 * u, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "#FFFFFF"; x.beginPath(); x.moveTo(34 * u, 36 * u); x.lineTo(66 * u, 36 * u); x.lineTo(61 * u, 76 * u); x.lineTo(39 * u, 76 * u); x.closePath(); x.fill();
+      x.fillRect(31 * u, 31 * u, 38 * u, 6 * u);
+      x.fillStyle = "#F6C26B"; x.fillRect(37 * u, 47 * u, 26 * u, 5 * u);
+      x.strokeStyle = "#FFFFFF"; x.lineWidth = 4 * u; x.beginPath(); x.moveTo(53 * u, 31 * u); x.lineTo(60 * u, 16 * u); x.stroke();
+      return c.toDataURL("image/png");
+    } catch (e) { return ""; }
+  })();
+  if (ICON) { var li = document.createElement("link"); li.rel = "apple-touch-icon"; li.href = ICON; document.head.appendChild(li); }
+
+  function head() { return '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">' +
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="พิกุลทอง">' +
+    '<meta name="theme-color" content="#3A2A1E">' +
+    (ICON ? '<link rel="apple-touch-icon" href="' + ICON + '">' : "") +
+    '<script src="ble-polyfill.js"><\/script>' + "<script>" + shim() + "<\/script>"; }
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function valid(h) { return typeof h === "string" && h.length > 5000 && /<head[^>]*>/i.test(h) && h.indexOf("PK_BR_URL") > 0; }
+
+  function boot(html) {
+    var out = html.replace(/<head[^>]*>/i, function (m) { return m + head(); });
+    document.open(); document.write(out); document.close();
+  }
+  function fetchShell() {
+    return fetch(EXEC + "?page=app&raw=1&b=" + encodeURIComponent(B) + "&_=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (h) { if (!valid(h)) throw new Error("bad shell"); return h; });
+  }
+  function fail(e) {
+    var box = document.getElementById("boot");
+    box.innerHTML = '<div class="logo">📶</div><div class="msg">เปิดแอปไม่ได้ — ตรวจอินเทอร์เน็ตแล้วลองใหม่<br><small style="color:#7A6A55">' + String(e && e.message || e) + '</small></div><button onclick="location.reload()">ลองใหม่</button>';
+  }
+
+  function start() {
+    KEY = "pk-app@" + B;
+    var cached = lsGet(KEY);
+    if (valid(cached)) {
+      // เปิดทันทีจากที่เก็บไว้ในเครื่อง แล้วแอบโหลดเวอร์ชันล่าสุดไว้ใช้ครั้งหน้า
+      // รอให้หน้านี้โหลดจบก่อน แล้วค่อยเปิดแอป (ถ้าเปิดระหว่างโหลด Safari จะเอาแอปไปต่อท้ายหน้าโหลดแทนที่จะแทนที่ → ค้างหน้า "กำลังเปิด")
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { boot(cached); }, 0); });
+      else setTimeout(function () { boot(cached); }, 0);
+      fetchShell().then(function (h) { if (h !== cached) { lsSet(KEY, h); try { window.PK_SHELL_UPDATED = true; } catch (e) {} } }).catch(function () {});
+    } else {
+      var n = 0;
+      (function first() {
+        fetchShell().then(function (h) { lsSet(KEY, h); boot(h); }).catch(function (e) { if (++n < 3) setTimeout(first, 1500 * n); else fail(e); });
+      })();
+    }
+  }
+
+  function pickBranch() {
+    var box = document.getElementById("boot");
+    box.innerHTML = '<div class="logo">🥤</div><div class="msg">เครื่องนี้ใช้กับสาขาไหน</div><div class="pick"></div>';
+    var pick = box.querySelector(".pick");
+    BRANCHES.forEach(function (b) {
+      var btn = document.createElement("button");
+      btn.textContent = b[1];
+      btn.onclick = function () {
+        lsSet(BRANCH_KEY, b[0]); B = b[0];
+        box.innerHTML = '<div class="logo">🥤</div><div class="msg">กำลังเปิดพิกุลทอง…</div>';
+        start();
+      };
+      pick.appendChild(btn);
+    });
+  }
+
+  var saved = lsGet(BRANCH_KEY);
+  if (saved && /^[A-Za-z0-9_-]{1,20}$/.test(saved)) { B = saved; start(); }
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pickBranch);
+  else pickBranch();
+})();
+</script>
+</body>
+</html>

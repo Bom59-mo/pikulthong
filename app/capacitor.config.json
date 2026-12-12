@@ -1,0 +1,18 @@
+{
+  "appId": "com.pikulthong.pos",
+  "appName": "พิกุลทอง POS",
+  "webDir": "www",
+  "backgroundColor": "#F6F1EA",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "กำลังค้นหาเครื่องพิมพ์…",
+        "cancel": "ยกเลิก",
+        "availableDevices": "เครื่องที่พบ",
+        "noDeviceFound": "ไม่พบเครื่องพิมพ์"
+      }
+    }
+  }
+}
