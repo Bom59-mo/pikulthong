@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/entry.js --bundle --format=iife --target=es2019 --outfile=www/ble-polyfill.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "node scripts/patch-ble-ios.cjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "8.4.0",
